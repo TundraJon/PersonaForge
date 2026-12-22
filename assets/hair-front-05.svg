@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<g id="hair-front">
+<path d="M 256 60 C 330 56 372 96 372 150 L 372 244 C 372 266 330 266 330 244 L 330 152 L 256 152 L 182 152 L 182 244 C 182 266 140 266 140 244 L 140 150 C 140 96 182 56 256 60 Z" style="fill:var(--hair,#4a3222)"/>
+<circle cx="256" cy="66" r="40" style="fill:var(--hair,#4a3222)"/>
+<circle cx="306" cy="70" r="38" style="fill:var(--hair,#4a3222)"/>
+<circle cx="206" cy="70" r="38" style="fill:var(--hair,#4a3222)"/>
+<circle cx="348" cy="96" r="36" style="fill:var(--hair,#4a3222)"/>
+<circle cx="164" cy="96" r="36" style="fill:var(--hair,#4a3222)"/>
+<circle cx="368" cy="140" r="34" style="fill:var(--hair,#4a3222)"/>
+<circle cx="144" cy="140" r="34" style="fill:var(--hair,#4a3222)"/>
+<circle cx="376" cy="186" r="32" style="fill:var(--hair,#4a3222)"/>
+<circle cx="136" cy="186" r="32" style="fill:var(--hair,#4a3222)"/>
+<circle cx="372" cy="232" r="28" style="fill:var(--hair,#4a3222)"/>
+<circle cx="140" cy="232" r="28" style="fill:var(--hair,#4a3222)"/>
+<circle cx="256" cy="160" r="17" style="fill:var(--hair,#4a3222)"/>
+<circle cx="288" cy="160" r="17" style="fill:var(--hair,#4a3222)"/>
+<circle cx="224" cy="160" r="17" style="fill:var(--hair,#4a3222)"/>
+<circle cx="316" cy="158" r="15" style="fill:var(--hair,#4a3222)"/>
+<circle cx="196" cy="158" r="15" style="fill:var(--hair,#4a3222)"/>
+<path d="M 240 100 Q 256 87 272 100 Q 256 95 240 100 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 196 96 Q 212 83 228 96 Q 212 91 196 96 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 316 96 Q 300 83 284 96 Q 300 91 316 96 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 154 140 Q 170 127 186 140 Q 170 135 154 140 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 358 140 Q 342 127 326 140 Q 342 135 358 140 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 134 190 Q 150 177 166 190 Q 150 185 134 190 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 378 190 Q 362 177 346 190 Q 362 185 378 190 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 134 236 Q 150 223 166 236 Q 150 231 134 236 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 378 236 Q 362 223 346 236 Q 362 231 378 236 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 240 126 Q 256 113 272 126 Q 256 121 240 126 Z" style="fill:var(--hair-shade,#33211a)"/>
+</g>
+</svg>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avatar Maker</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#14161c;color:#e8eaf0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}
+#preview{width:min(100%,calc(100vh - 250px));width:min(100%,calc(100dvh - 250px));aspect-ratio:1/1;border-radius:24px;background:#222633;overflow:hidden}
+#preview svg{display:block;width:100%;height:100%}
+#actions{display:flex;gap:10px;padding:0 12px 10px}
+#actions button{flex:1;padding:12px;border:0;border-radius:12px;font-size:15px;font-weight:600;color:#fff;background:#3a4058}
+#actions button.primary{background:#4f7cff}
+#actions button:active{opacity:.75}
+#tabs{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar,#strip::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:8px 14px;border-radius:20px;border:0;background:#262a38;color:#b8bdd0;font-size:14px}
+.tab.on{background:#e8eaf0;color:#14161c;font-weight:600}
+#strip{display:flex;gap:10px;padding:0 12px 14px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.opt{flex:0 0 auto;width:76px;height:76px;border-radius:16px;border:2px solid transparent;background:#222633;padding:0;overflow:hidden;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;color:#b8bdd0;font-size:12px}
+.opt.on{border-color:#4f7cff}
+.opt svg{width:100%;height:100%;display:block}
+.look{transition:transform .14s ease-out}
+.lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);transition:transform .07s linear}
+.lid.shut{transform:scaleY(1)}
+.tab .lock{display:inline-flex;vertical-align:middle;margin-left:6px;width:16px;height:16px;opacity:.55}
+.tab .lock.on{opacity:1;color:#ffb44f}
+.tab.on .lock.on{color:#c26a00}
+.tab .lock svg{width:100%;height:100%;display:block}
+#codeBox{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+#codeBox.show{display:flex}
+#codeCard{width:100%;max-width:360px;background:#222633;border-radius:18px;padding:18px}
+#codeCard h3{margin:0 0 12px;font-size:16px}
+#codeCard .row{display:flex;gap:8px;margin-bottom:14px}
+#codeCard input{flex:1;min-width:0;padding:11px;border-radius:10px;border:1px solid #3a4058;background:#14161c;color:#e8eaf0;font-size:17px;letter-spacing:2px;font-family:ui-monospace,Menlo,monospace}
+#codeCard button{padding:11px 14px;border:0;border-radius:10px;background:#3a4058;color:#fff;font-size:14px;font-weight:600}
+#codeCard button.primary{background:#4f7cff}
+#codeMsg{min-height:18px;font-size:13px;color:#ffb44f;margin:-6px 0 10px}
+.opt .dot{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="preview"></div></div>
+  <div id="actions">
+    <button id="rand">Randomize</button>
+    <button id="export" class="primary">Export PNG</button>
+    <button id="code">Code</button>
+  </div>
+  <div id="tabs"></div>
+  <div id="strip"></div>
+</div>
+<div id="codeBox"><div id="codeCard">
+  <h3>Avatar code</h3>
+  <div class="row"><input id="codeOut" readonly aria-label="Your avatar code"><button id="codeCopy">Copy</button></div>
+  <h3>Load a code</h3>
+  <div class="row"><input id="codeIn" maxlength="8" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Paste a code"><button id="codeLoad" class="primary">Load</button></div>
+  <div id="codeMsg"></div>
+  <div class="row" style="margin:0"><button id="codeClose" style="flex:1">Close</button></div>
+</div></div>
+<script>
+"use strict";
+var DATA = /*__DATA__*/null;
+
+/* ---------- constants ---------- */
+var STORE_KEY = "avatarMaker.avatar";
+var HEADS = ["oval", "round", "square", "narrow"];
+var HAIR_COLORS = {
+  black:     {hair: "#1f1a1a", shade: "#0e0b0b"},
+  darkbrown: {hair: "#32221a", shade: "#1f140f"},
+  brown:     {hair: "#4a3222", shade: "#33211a"},
+  red:       {hair: "#b5451f", shade: "#8a3115"},
+  blond:     {hair: "#e0b84f", shade: "#b98f2e"},
+  white:     {hair: "#e6e6e6", shade: "#b9b9b9"}
+};
+var HAIR_COLOR_KEYS = Object.keys(HAIR_COLORS);
+var HAIR_NAMES = {"01": "Crop", "02": "Swept", "03": "Messy", "04": "Tight curls", "05": "Big curls", "06": "Long", "07": "Old man"};
+var BEARD_NAMES = {"02": "Full", "03": "Bushy", "05": "Curly"};
+var STACHE_NAMES = {"01": "Classic", "02": "Thick"};
+var SHIRT = "#5b6b8c";
+var IRIS = "#5a3d2b";
+var HAIR_ORDER = [null, "01", "02", "03", "04", "05", "06", "07"];
+var BEARD_ORDER = [null, "02", "03", "05"];
+var STACHE_ORDER = [null, "01", "02"];
+var B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+var CODE_VERSION = "A";
+var DEFAULT = {v: 1, head: "oval", skin: 2, hair: "02", hairColor: "brown", beard: null, mustache: null};
+
+/* ---------- state + validation (same idea as DiceVerse cleanAvatar) ---------- */
+function pick(val, allowed, fallback) { return allowed.indexOf(val) >= 0 ? val : fallback; }
+function cleanAvatar(a) {
+  a = (a && typeof a === "object") ? a : {};
+  var skin = parseInt(a.skin, 10);
+  var hairKeys = Object.keys(DATA.hairFront), beardKeys = Object.keys(DATA.beards), stKeys = Object.keys(DATA.staches);
+  return {
+    v: 1,
+    head: pick(a.head, HEADS, DEFAULT.head),
+    skin: (skin >= 0 && skin < DATA.tones.length) ? skin : DEFAULT.skin,
+    hair: a.hair == null ? null : pick(String(a.hair), hairKeys, DEFAULT.hair),
+    hairColor: pick(a.hairColor, HAIR_COLOR_KEYS, DEFAULT.hairColor),
+    beard: a.beard == null ? null : pick(String(a.beard), beardKeys, null),
+    mustache: a.mustache == null ? null : pick(String(a.mustache), stKeys, null)
+  };
+}
+function load() {
+  try { var raw = localStorage.getItem(STORE_KEY); if (raw) return cleanAvatar(JSON.parse(raw)); } catch (e) {}
+  return cleanAvatar(DEFAULT);
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+var state = load();
+
+/* ---------- avatar code: one version letter + 3 base-62 characters ---------- */
+function encodeAvatar(a) {
+  var n = HEADS.indexOf(a.head);
+  n = n * DATA.tones.length + a.skin;
+  n = n * HAIR_ORDER.length + HAIR_ORDER.indexOf(a.hair);
+  n = n * HAIR_COLOR_KEYS.length + HAIR_COLOR_KEYS.indexOf(a.hairColor);
+  n = n * BEARD_ORDER.length + BEARD_ORDER.indexOf(a.beard);
+  n = n * STACHE_ORDER.length + STACHE_ORDER.indexOf(a.mustache);
+  var c = "";
+  for (var i = 0; i < 3; i++) { c = B62.charAt(n % 62) + c; n = Math.floor(n / 62); }
+  return CODE_VERSION + c;
+}
+function decodeAvatar(code) {
+  code = String(code || "").trim();
+  if (code.length !== 4 || code.charAt(0) !== CODE_VERSION) return null;
+  var n = 0;
+  for (var i = 1; i < 4; i++) { var d = B62.indexOf(code.charAt(i)); if (d < 0) return null; n = n * 62 + d; }
+  var total = HEADS.length * DATA.tones.length * HAIR_ORDER.length * HAIR_COLOR_KEYS.length * BEARD_ORDER.length * STACHE_ORDER.length;
+  if (n >= total) return null;
+  var m = n % STACHE_ORDER.length; n = Math.floor(n / STACHE_ORDER.length);
+  var b = n % BEARD_ORDER.length; n = Math.floor(n / BEARD_ORDER.length);
+  var hc = n % HAIR_COLOR_KEYS.length; n = Math.floor(n / HAIR_COLOR_KEYS.length);
+  var h = n % HAIR_ORDER.length; n = Math.floor(n / HAIR_ORDER.length);
+  var sk = n % DATA.tones.length; n = Math.floor(n / DATA.tones.length);
+  return cleanAvatar({head: HEADS[n], skin: sk, hair: HAIR_ORDER[h], hairColor: HAIR_COLOR_KEYS[hc], beard: BEARD_ORDER[b], mustache: STACHE_ORDER[m]});
+}
+
+/* ---------- rendering ---------- */
+function colorVars(a) {
+  var t = DATA.tones[a.skin], h = HAIR_COLORS[a.hairColor];
+  return {
+    "--skin": t.skin, "--skin-shade": t.shade, "--skin-line": t.line, "--lip": t.lip,
+    "--iris": IRIS, "--brow": h.shade, "--shirt": SHIRT,
+    "--hair": h.hair, "--hair-shade": h.shade
+  };
+}
+function styleStr(vars) { return Object.keys(vars).map(function (k) { return k + ":" + vars[k]; }).join(";"); }
+
+var LIDS = '<g class="lid"><ellipse cx="212" cy="216" rx="18.5" ry="10.5" style="fill:var(--skin)"/><path d="M 196 222 Q 212 229 228 222" style="fill:none;stroke:var(--skin-line);stroke-width:3;stroke-linecap:round"/></g>' +
+           '<g class="lid"><ellipse cx="300" cy="216" rx="18.5" ry="10.5" style="fill:var(--skin)"/><path d="M 284 222 Q 300 229 316 222" style="fill:none;stroke:var(--skin-line);stroke-width:3;stroke-linecap:round"/></g>';
+function beardGroup(a) {
+  if (!a.beard) return "";
+  var an = DATA.anchors[a.head];
+  var sx = (an.hw280 / 82).toFixed(4), sy = ((an.chin - 270) / 82).toFixed(4);
+  return '<g transform="translate(256 270) scale(' + sx + " " + sy + ') translate(-256 -270)">' + DATA.beards[a.beard] + "</g>";
+}
+function avatarSVG(a, withVars, vb, anim) {
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (vb || "0 0 512 512") + '"' + (withVars ? ' style="' + styleStr(colorVars(a)) + '"' : "") + ">";
+  if (a.hair && DATA.hairBack[a.hair]) s += DATA.hairBack[a.hair];
+  s += DATA.heads[a.head];
+  if (anim) s += LIDS;
+  s += beardGroup(a);
+  if (a.mustache) s += DATA.staches[a.mustache];
+  if (a.hair) s += DATA.hairFront[a.hair];
+  return s + "</svg>";
+}
+/* small wrapper div carries the variables so several avatars never clash */
+function avatarHTML(a, vb, anim) { return '<div style="width:100%;height:100%;' + styleStr(colorVars(a)) + '">' + avatarSVG(a, false, vb, anim) + "</div>"; }
+
+var elPreview = document.getElementById("preview");
+function renderPreview() { elPreview.innerHTML = avatarHTML(state, null, true); }
+
+/* ---------- pickers ---------- */
+var CATS = [
+  {id: "head", label: "Head"},
+  {id: "skin", label: "Skin"},
+  {id: "hair", label: "Hair"},
+  {id: "hairColor", label: "Hair color"},
+  {id: "beard", label: "Beard"},
+  {id: "mustache", label: "Mustache"}
+];
+var curCat = "hair";
+var elTabs = document.getElementById("tabs"), elStrip = document.getElementById("strip");
+
+function withChange(key, val) { var a = JSON.parse(JSON.stringify(state)); a[key] = val; return a; }
+function thumbHTML(a) { return avatarHTML(a, "66 36 380 380"); }
+
+function optionsFor(cat) {
+  var o = [], k;
+  if (cat === "head") HEADS.forEach(function (h) { o.push({val: h, html: thumbHTML(withChange("head", h))}); });
+  else if (cat === "skin") DATA.tones.forEach(function (t, i) { o.push({val: i, html: '<div class="dot" style="background:' + t.skin + '"></div>'}); });
+  else if (cat === "hairColor") HAIR_COLOR_KEYS.forEach(function (c) { o.push({val: c, html: '<div class="dot" style="background:' + HAIR_COLORS[c].hair + '"></div>'}); });
+  else if (cat === "hair") {
+    o.push({val: null, html: "Bald"});
+    Object.keys(DATA.hairFront).forEach(function (h) { o.push({val: h, html: thumbHTML(withChange("hair", h))}); });
+  } else if (cat === "beard") {
+    o.push({val: null, html: "None"});
+    Object.keys(DATA.beards).forEach(function (b) { o.push({val: b, html: thumbHTML(withChange("beard", b))}); });
+  } else if (cat === "mustache") {
+    o.push({val: null, html: "None"});
+    Object.keys(DATA.staches).forEach(function (m) { o.push({val: m, html: thumbHTML(withChange("mustache", m))}); });
+  }
+  return o;
+}
+var locks = {};
+var LOCK_OPEN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1"/></svg>';
+var LOCK_SHUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+function renderTabs() {
+  elTabs.innerHTML = "";
+  CATS.forEach(function (c) {
+    var b = document.createElement("button");
+    b.className = "tab" + (c.id === curCat ? " on" : "");
+    b.appendChild(document.createTextNode(c.label));
+    var lk = document.createElement("span");
+    lk.className = "lock" + (locks[c.id] ? " on" : "");
+    lk.innerHTML = locks[c.id] ? LOCK_SHUT : LOCK_OPEN;
+    lk.setAttribute("role", "button");
+    lk.setAttribute("aria-label", (locks[c.id] ? "Unlock " : "Lock ") + c.label + " for Randomize");
+    lk.onclick = function (e) { e.stopPropagation(); locks[c.id] = !locks[c.id]; renderTabs(); };
+    b.appendChild(lk);
+    b.onclick = function () { curCat = c.id; renderTabs(); renderStrip(); };
+    elTabs.appendChild(b);
+  });
+}
+function renderStrip() {
+  elStrip.innerHTML = "";
+  optionsFor(curCat).forEach(function (op) {
+    var b = document.createElement("button");
+    b.className = "opt" + (state[curCat] === op.val ? " on" : "");
+    b.innerHTML = op.html;
+    b.setAttribute("aria-label", curCat + " " + (op.val === null ? "none" : op.val));
+    b.onclick = function () { state[curCat] = op.val; state = cleanAvatar(state); save(); renderPreview(); renderStrip(); };
+    elStrip.appendChild(b);
+  });
+}
+
+/* ---------- randomize (respects locks, avoids hair that vanishes into the skin) ---------- */
+function rnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function lum(hex) {
+  var c = [1, 3, 5].map(function (i) { var v = parseInt(hex.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+var MIN_CONTRAST = 1.55;
+function randomize() {
+  var hairKeys = Object.keys(DATA.hairFront), beardKeys = Object.keys(DATA.beards), stKeys = Object.keys(DATA.staches);
+  var next = state;
+  for (var i = 0; i < 30; i++) {
+    next = cleanAvatar({
+      head: locks.head ? state.head : rnd(HEADS),
+      skin: locks.skin ? state.skin : Math.floor(Math.random() * DATA.tones.length),
+      hair: locks.hair ? state.hair : (Math.random() < 0.12 ? null : rnd(hairKeys)),
+      hairColor: locks.hairColor ? state.hairColor : rnd(HAIR_COLOR_KEYS),
+      beard: locks.beard ? state.beard : (Math.random() < 0.4 ? rnd(beardKeys) : null),
+      mustache: locks.mustache ? state.mustache : (Math.random() < 0.25 ? rnd(stKeys) : null)
+    });
+    var hairShows = next.hair || next.beard || next.mustache;
+    if (!hairShows || contrast(DATA.tones[next.skin].skin, HAIR_COLORS[next.hairColor].hair) >= MIN_CONTRAST) break;
+  }
+  state = next;
+  save(); renderPreview(); renderStrip();
+}
+
+/* ---------- idle blinking + eye movement (preview only; each avatar starts at a random time) ---------- */
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rr(a, b) { return a + Math.random() * (b - a); }
+function blinkOnce(done) {
+  var lids = elPreview.querySelectorAll(".lid");
+  for (var i = 0; i < lids.length; i++) lids[i].classList.add("shut");
+  setTimeout(function () {
+    for (var j = 0; j < lids.length; j++) lids[j].classList.remove("shut");
+    if (done) setTimeout(done, 110);
+  }, 90);
+}
+function blinkLoop() {
+  setTimeout(function () {
+    if (!document.hidden) {
+      if (Math.random() < 0.15) blinkOnce(function () { blinkOnce(); }); else blinkOnce();
+    }
+    blinkLoop();
+  }, rr(2000, 6000));
+}
+function setLook(dx, dy) {
+  var looks = elPreview.querySelectorAll(".look");
+  for (var i = 0; i < looks.length; i++) looks[i].style.transform = "translate(" + dx + "px," + dy + "px)";
+}
+function lookLoop() {
+  setTimeout(function () {
+    if (!document.hidden) {
+      var dir = Math.random() < 0.5 ? -1 : 1;
+      setLook((dir * rr(3.5, 6)).toFixed(1), (Math.random() < 0.25 ? rr(-1.5, 1.5) : 0).toFixed(1));
+      setTimeout(function () { setLook(0, 0); }, rr(600, 1500));
+    }
+    lookLoop();
+  }, rr(3000, 8000));
+}
+if (!reduceMotion) {
+  setTimeout(blinkLoop, rr(500, 3000));
+  setTimeout(lookLoop, rr(1000, 4000));
+}
+
+/* ---------- code panel ---------- */
+var elBox = document.getElementById("codeBox"), elOut = document.getElementById("codeOut"), elIn = document.getElementById("codeIn"), elMsg = document.getElementById("codeMsg");
+function openCode() { elOut.value = encodeAvatar(state); elIn.value = ""; elMsg.textContent = ""; elBox.classList.add("show"); }
+document.getElementById("code").onclick = openCode;
+document.getElementById("codeClose").onclick = function () { elBox.classList.remove("show"); };
+document.getElementById("codeCopy").onclick = function () {
+  elOut.select();
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(elOut.value); else document.execCommand("copy"); elMsg.textContent = "Copied."; } catch (e) { elMsg.textContent = "Select the code and copy it."; }
+};
+document.getElementById("codeLoad").onclick = function () {
+  var a = decodeAvatar(elIn.value);
+  if (!a) { elMsg.textContent = "That code isn't valid."; return; }
+  state = a; save(); renderPreview(); renderStrip();
+  elBox.classList.remove("show");
+};
+
+/* ---------- PNG export ---------- */
+/* CSS variables do not resolve once the SVG is drawn from an <img>, so bake the colors in first. */
+function exportPNG() {
+  var vars = colorVars(state);
+  var svg = avatarSVG(state, false).replace(/var\((--[a-z-]+)\s*,\s*[^)]*\)/g, function (m, name) { return vars[name] || m; });
+  var size = 1024;
+  var img = new Image();
+  img.onload = function () {
+    var c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    c.getContext("2d").drawImage(img, 0, 0, size, size);
+    c.toBlob(function (blob) {
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "avatar.png";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    }, "image/png");
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+/* ---------- boot ---------- */
+document.getElementById("rand").onclick = randomize;
+document.getElementById("export").onclick = exportPNG;
+renderPreview(); renderTabs(); renderStrip();
+</script>
+</body>
+</html>

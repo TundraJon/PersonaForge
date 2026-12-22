@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<g id="mustache">
+<path d="M 256 275 C 278 273 302 279 299 292 C 298 298 289 300 282 297 C 273 293 264 292 256 292 C 248 292 239 293 230 297 C 223 300 214 298 213 292 C 210 279 234 273 256 275 Z" style="fill:var(--hair,#4a3222)"/>
+<path d="M 262 280 C 276 280 288 284 294 292 L 291 293 C 285 286 274 283 262 283 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 250 280 C 236 280 224 284 218 292 L 221 293 C 227 286 238 283 250 283 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 255 279 L 257 279 L 257 291 L 255 291 Z" style="fill:var(--hair-shade,#33211a)"/>
+</g>
+</svg>

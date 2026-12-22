@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<g id="hair-back">
+<path d="M 256 56 C 176 56 132 104 132 200 L 132 390 C 132 420 148 430 173 430 C 198 430 214 420 214 390 L 214 360 L 298 360 L 298 390 C 298 420 314 430 339 430 C 364 430 380 420 380 390 L 380 200 C 380 104 336 56 256 56 Z" style="fill:var(--hair,#4a3222)"/>
+<path d="M 148 210 L 152 210 L 152 405 L 148 405 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 171 210 L 175 210 L 175 415 L 171 415 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 194 210 L 198 210 L 198 405 L 194 405 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 364 210 L 360 210 L 360 405 L 364 405 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 341 210 L 337 210 L 337 415 L 341 415 Z" style="fill:var(--hair-shade,#33211a)"/>
+<path d="M 318 210 L 314 210 L 314 405 L 318 405 Z" style="fill:var(--hair-shade,#33211a)"/>
+</g>
+</svg>

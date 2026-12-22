@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avatar Maker</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#14161c;color:#e8eaf0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}
+#preview{width:min(100%,calc(100vh - 250px));width:min(100%,calc(100dvh - 250px));aspect-ratio:1/1;border-radius:24px;background:#222633;overflow:hidden}
+#preview svg{display:block;width:100%;height:100%}
+#actions{display:flex;gap:10px;padding:0 12px 10px}
+#actions button{flex:1;padding:12px;border:0;border-radius:12px;font-size:15px;font-weight:600;color:#fff;background:#3a4058}
+#actions button.primary{background:#4f7cff}
+#actions button:active{opacity:.75}
+#tabs{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar,#strip::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:8px 14px;border-radius:20px;border:0;background:#262a38;color:#b8bdd0;font-size:14px}
+.tab.on{background:#e8eaf0;color:#14161c;font-weight:600}
+#strip{display:flex;gap:10px;padding:0 12px 14px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.opt{flex:0 0 auto;width:76px;height:76px;border-radius:16px;border:2px solid transparent;background:#222633;padding:0;overflow:hidden;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;color:#b8bdd0;font-size:12px}
+.opt.on{border-color:#4f7cff}
+.opt svg{width:100%;height:100%;display:block}
+.look{transition:transform .14s ease-out}
+.lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);transition:transform .07s linear}
+.lid.shut{transform:scaleY(1)}
+.tab .lock{display:inline-flex;vertical-align:middle;margin-left:6px;width:16px;height:16px;opacity:.55}
+.tab .lock.on{opacity:1;color:#ffb44f}
+.tab.on .lock.on{color:#c26a00}
+.tab .lock svg{width:100%;height:100%;display:block}
+#codeBox{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+#codeBox.show{display:flex}
+#codeCard{width:100%;max-width:360px;background:#222633;border-radius:18px;padding:18px}
+#codeCard h3{margin:0 0 12px;font-size:16px}
+#codeCard .row{display:flex;gap:8px;margin-bottom:14px}
+#codeCard input{flex:1;min-width:0;padding:11px;border-radius:10px;border:1px solid #3a4058;background:#14161c;color:#e8eaf0;font-size:17px;letter-spacing:2px;font-family:ui-monospace,Menlo,monospace}
+#codeCard button{padding:11px 14px;border:0;border-radius:10px;background:#3a4058;color:#fff;font-size:14px;font-weight:600}
+#codeCard button.primary{background:#4f7cff}
+#codeMsg{min-height:18px;font-size:13px;color:#ffb44f;margin:-6px 0 10px}
+.opt .dot{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="preview"></div></div>
+  <div id="actions">
+    <button id="rand">Randomize</button>
+    <button id="export" class="primary">Export PNG</button>
+    <button id="code">Code</button>
+  </div>
+  <div id="tabs"></div>
+  <div id="strip"></div>
+</div>
+<div id="codeBox"><div id="codeCard">
+  <h3>Avatar code</h3>
+  <div class="row"><input id="codeOut" readonly aria-label="Your avatar code"><button id="codeCopy">Copy</button></div>
+  <h3>Load a code</h3>
+  <div class="row"><input id="codeIn" maxlength="8" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Paste a code"><button id="codeLoad" class="primary">Load</button></div>
+  <div id="codeMsg"></div>
+  <div class="row" style="margin:0"><button id="codeClose" style="flex:1">Close</button></div>
+</div></div>
+<script>
+"use strict";
+var DATA = {"heads":{"oval":"<g id=\"body\"><path id=\"neck\" d=\"M 214 300 L 214 404 C 214 436 298 436 298 404 L 298 300 Z\" style=\"fill:var(--skin,#e4b58f)\"/><path id=\"neck-shadow\" d=\"M 214 330 L 214 372 C 230 390 282 390 298 372 L 298 330 Z\" style=\"fill:var(--skin-shade,#c9976f)\"/><path id=\"shoulders\" d=\"M 36 512 C 44 446 104 418 184 404 C 214 420 298 420 328 404 C 408 418 468 446 476 512 Z\" style=\"fill:var(--shirt,#5b6b8c)\"/></g><g id=\"head\"><ellipse id=\"ear-left\" cx=\"160\" cy=\"228\" rx=\"16\" ry=\"28\" style=\"fill:var(--skin,#e4b58f)\"/><ellipse id=\"ear-right\" cx=\"352\" cy=\"228\" rx=\"16\" ry=\"28\" style=\"fill:var(--skin,#e4b58f)\"/><ellipse cx=\"158\" cy=\"230\" rx=\"6\" ry=\"14\" style=\"fill:var(--skin-shade,#c9976f)\"/><ellipse cx=\"354\" cy=\"230\" rx=\"6\" ry=\"14\" style=\"fill:var(--skin-shade,#c9976f)\"/><path id=\"head-shape\" d=\"M 256 80 C 192 80 164 128 164 200 C 164 250 172 290 196 322 C 214 344 236 352 256 352 C 276 352 298 344 316 322 C 340 290 348 250 348 200 C 348 128 320 80 256 80 Z\" style=\"fill:var(--skin,#e4b58f)\"/></g><g id=\"face\"><path id=\"brow-left\" d=\"M 192 194 Q 212 184 232 192\" style=\"fill:none;stroke:var(--brow,#3a2a22);stroke-width:7;stroke-linecap:round\"/><path id=\"brow-right\" d=\"M 320 194 Q 300 184 280 192\" style=\"fill:none;stroke:var(--brow,#3a2a22);stroke-width:7;stroke-linecap:round\"/><ellipse cx=\"212\" cy=\"216\" rx=\"17\" ry=\"10\" style=\"fill:#ffffff\"/><ellipse cx=\"300\" cy=\"216\" rx=\"17\" ry=\"10\" style=\"fill:#ffffff\"/><defs><clipPath id=\"eye-clip-l\"><ellipse cx=\"212\" cy=\"216\" rx=\"17\" ry=\"10\"/></clipPath><clipPath id=\"eye-clip-r\"><ellipse cx=\"300\" cy=\"216\" rx=\"17\" ry=\"10\"/></clipPath></defs><g clip-path=\"url(#eye-clip-l)\"><g class=\"look\"><circle cx=\"212\" cy=\"216\" r=\"8.5\" style=\"fill:var(--iris,#5a3d2b)\"/><circle cx=\"212\" cy=\"216\" r=\"3.8\" style=\"fill:#1b1b1b\"/><circle cx=\"209\" cy=\"212.5\" r=\"2\" style=\"fill:#ffffff\"/></g></g><g clip-path=\"url(#eye-clip-r)\"><g class=\"look\"><circle cx=\"300\" cy=\"216\" r=\"8.5\" style=\"fill:var(--iris,#5a3d2b)\"/><circle cx=\"300\" cy=\"216\" r=\"3.8\" style=\"fill:#1b1b1b\"/><circle cx=\"297\" cy=\"212.5\" r=\"2\" style=\"fill:#ffffff\"/></g></g><path d=\"M 194 213 Q 212 202 230 213\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:3;stroke-linecap:round\"/><path d=\"M 318 213 Q 300 202 282 213\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:3;stroke-linecap:round\"/><path id=\"nose-bridge\" d=\"M 256 232 L 256 258\" style=\"fill:none;stroke:var(--skin-shade,#c9976f);stroke-width:5;stroke-linecap:round\"/><path id=\"nose-base\" d=\"M 242 262 C 248 273 264 273 270 262\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:4;stroke-linecap:round\"/><circle cx=\"248\" cy=\"265\" r=\"2.6\" style=\"fill:var(--skin-line,#8a5a3e)\"/><circle cx=\"264\" cy=\"265\" r=\"2.6\" style=\"fill:var(--skin-line,#8a5a3e)\"/><path id=\"mouth\" d=\"M 228 300 Q 256 322 284 300\" style=\"fill:none;stroke:var(--lip,#9a5b4a);stroke-width:6;stroke-linecap:round\"/></g>","round":"<g id=\"body\"><path id=\"neck\" d=\"M 214 300 L 214 404 C 214 436 298 436 298 404 L 298 300 Z\" style=\"fill:var(--skin,#e4b58f)\"/><path id=\"neck-shadow\" d=\"M 214 330 L 214 372 C 230 390 282 390 298 372 L 298 330 Z\" style=\"fill:var(--skin-shade,#c9976f)\"/><path id=\"shoulders\" d=\"M 36 512 C 44 446 104 418 184 404 C 214 420 298 420 328 404 C 408 418 468 446 476 512 Z\" style=\"fill:var(--shirt,#5b6b8c)\"/></g><g id=\"head\"><ellipse id=\"ear-left\" cx=\"160\" cy=\"228\" rx=\"16\" ry=\"28\" style=\"fill:var(--skin,#e4b58f)\"/><ellipse id=\"ear-right\" cx=\"352\" cy=\"228\" rx=\"16\" ry=\"28\" style=\"fill:var(--skin,#e4b58f)\"/><ellipse cx=\"158\" cy=\"230\" rx=\"6\" ry=\"14\" style=\"fill:var(--skin-shade,#c9976f)\"/><ellipse cx=\"354\" cy=\"230\" rx=\"6\" ry=\"14\" style=\"fill:var(--skin-shade,#c9976f)\"/><path id=\"head-shape\" d=\"M 256 80 C 188 80 156 128 156 204 C 156 270 190 344 256 344 C 322 344 356 270 356 204 C 356 128 324 80 256 80 Z\" style=\"fill:var(--skin,#e4b58f)\"/></g><g id=\"face\"><path id=\"brow-left\" d=\"M 192 194 Q 212 184 232 192\" style=\"fill:none;stroke:var(--brow,#3a2a22);stroke-width:7;stroke-linecap:round\"/><path id=\"brow-right\" d=\"M 320 194 Q 300 184 280 192\" style=\"fill:none;stroke:var(--brow,#3a2a22);stroke-width:7;stroke-linecap:round\"/><ellipse cx=\"212\" cy=\"216\" rx=\"17\" ry=\"10\" style=\"fill:#ffffff\"/><ellipse cx=\"300\" cy=\"216\" rx=\"17\" ry=\"10\" style=\"fill:#ffffff\"/><defs><clipPath id=\"eye-clip-l\"><ellipse cx=\"212\" cy=\"216\" rx=\"17\" ry=\"10\"/></clipPath><clipPath id=\"eye-clip-r\"><ellipse cx=\"300\" cy=\"216\" rx=\"17\" ry=\"10\"/></clipPath></defs><g clip-path=\"url(#eye-clip-l)\"><g class=\"look\"><circle cx=\"212\" cy=\"216\" r=\"8.5\" style=\"fill:var(--iris,#5a3d2b)\"/><circle cx=\"212\" cy=\"216\" r=\"3.8\" style=\"fill:#1b1b1b\"/><circle cx=\"209\" cy=\"212.5\" r=\"2\" style=\"fill:#ffffff\"/></g></g><g clip-path=\"url(#eye-clip-r)\"><g class=\"look\"><circle cx=\"300\" cy=\"216\" r=\"8.5\" style=\"fill:var(--iris,#5a3d2b)\"/><circle cx=\"300\" cy=\"216\" r=\"3.8\" style=\"fill:#1b1b1b\"/><circle cx=\"297\" cy=\"212.5\" r=\"2\" style=\"fill:#ffffff\"/></g></g><path d=\"M 194 213 Q 212 202 230 213\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:3;stroke-linecap:round\"/><path d=\"M 318 213 Q 300 202 282 213\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:3;stroke-linecap:round\"/><path id=\"nose-bridge\" d=\"M 256 232 L 256 258\" style=\"fill:none;stroke:var(--skin-shade,#c9976f);stroke-width:5;stroke-linecap:round\"/><path id=\"nose-base\" d=\"M 242 262 C 248 273 264 273 270 262\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:4;stroke-linecap:round\"/><circle cx=\"248\" cy=\"265\" r=\"2.6\" style=\"fill:var(--skin-line,#8a5a3e)\"/><circle cx=\"264\" cy=\"265\" r=\"2.6\" style=\"fill:var(--skin-line,#8a5a3e)\"/><path id=\"mouth\" d=\"M 228 300 Q 256 322 284 300\" style=\"fill:none;stroke:var(--lip,#9a5b4a);stroke-width:6;stroke-linecap:round\"/></g>","square":"<g id=\"body\"><path id=\"neck\" d=\"M 214 300 L 214 404 C 214 436 298 436 298 404 L 298 300 Z\" style=\"fill:var(--skin,#e4b58f)\"/><path id=\"neck-shadow\" d=\"M 214 330 L 214 372 C 230 390 282 390 298 372 L 298 330 Z\" style=\"fill:var(--skin-shade,#c9976f)\"/><path id=\"shoulders\" d=\"M 36 512 C 44 446 104 418 184 404 C 214 420 298 420 328 404 C 408 418 468 446 476 512 Z\" style=\"fill:var(--shirt,#5b6b8c)\"/></g><g id=\"head\"><ellipse id=\"ear-left\" cx=\"160\" cy=\"228\" rx=\"16\" ry=\"28\" style=\"fill:var(--skin,#e4b58f)\"/><ellipse id=\"ear-right\" cx=\"352\" cy=\"228\" rx=\"16\" ry=\"28\" style=\"fill:var(--skin,#e4b58f)\"/><ellipse cx=\"158\" cy=\"230\" rx=\"6\" ry=\"14\" style=\"fill:var(--skin-shade,#c9976f)\"/><ellipse cx=\"354\" cy=\"230\" rx=\"6\" ry=\"14\" style=\"fill:var(--skin-shade,#c9976f)\"/><path id=\"head-shape\" d=\"M 256 80 C 192 80 164 126 164 200 L 164 244 C 164 276 170 300 184 318 C 198 338 216 352 238 352 L 274 352 C 296 352 314 338 328 318 C 342 300 348 276 348 244 L 348 200 C 348 126 320 80 256 80 Z\" style=\"fill:var(--skin,#e4b58f)\"/></g><g id=\"face\"><path id=\"brow-left\" d=\"M 192 194 Q 212 184 232 192\" style=\"fill:none;stroke:var(--brow,#3a2a22);stroke-width:7;stroke-linecap:round\"/><path id=\"brow-right\" d=\"M 320 194 Q 300 184 280 192\" style=\"fill:none;stroke:var(--brow,#3a2a22);stroke-width:7;stroke-linecap:round\"/><ellipse cx=\"212\" cy=\"216\" rx=\"17\" ry=\"10\" style=\"fill:#ffffff\"/><ellipse cx=\"300\" cy=\"216\" rx=\"17\" ry=\"10\" style=\"fill:#ffffff\"/><defs><clipPath id=\"eye-clip-l\"><ellipse cx=\"212\" cy=\"216\" rx=\"17\" ry=\"10\"/></clipPath><clipPath id=\"eye-clip-r\"><ellipse cx=\"300\" cy=\"216\" rx=\"17\" ry=\"10\"/></clipPath></defs><g clip-path=\"url(#eye-clip-l)\"><g class=\"look\"><circle cx=\"212\" cy=\"216\" r=\"8.5\" style=\"fill:var(--iris,#5a3d2b)\"/><circle cx=\"212\" cy=\"216\" r=\"3.8\" style=\"fill:#1b1b1b\"/><circle cx=\"209\" cy=\"212.5\" r=\"2\" style=\"fill:#ffffff\"/></g></g><g clip-path=\"url(#eye-clip-r)\"><g class=\"look\"><circle cx=\"300\" cy=\"216\" r=\"8.5\" style=\"fill:var(--iris,#5a3d2b)\"/><circle cx=\"300\" cy=\"216\" r=\"3.8\" style=\"fill:#1b1b1b\"/><circle cx=\"297\" cy=\"212.5\" r=\"2\" style=\"fill:#ffffff\"/></g></g><path d=\"M 194 213 Q 212 202 230 213\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:3;stroke-linecap:round\"/><path d=\"M 318 213 Q 300 202 282 213\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:3;stroke-linecap:round\"/><path id=\"nose-bridge\" d=\"M 256 232 L 256 258\" style=\"fill:none;stroke:var(--skin-shade,#c9976f);stroke-width:5;stroke-linecap:round\"/><path id=\"nose-base\" d=\"M 242 262 C 248 273 264 273 270 262\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:4;stroke-linecap:round\"/><circle cx=\"248\" cy=\"265\" r=\"2.6\" style=\"fill:var(--skin-line,#8a5a3e)\"/><circle cx=\"264\" cy=\"265\" r=\"2.6\" style=\"fill:var(--skin-line,#8a5a3e)\"/><path id=\"mouth\" d=\"M 228 300 Q 256 322 284 300\" style=\"fill:none;stroke:var(--lip,#9a5b4a);stroke-width:6;stroke-linecap:round\"/></g>","narrow":"<g id=\"body\"><path id=\"neck\" d=\"M 214 300 L 214 404 C 214 436 298 436 298 404 L 298 300 Z\" style=\"fill:var(--skin,#e4b58f)\"/><path id=\"neck-shadow\" d=\"M 214 330 L 214 372 C 230 390 282 390 298 372 L 298 330 Z\" style=\"fill:var(--skin-shade,#c9976f)\"/><path id=\"shoulders\" d=\"M 36 512 C 44 446 104 418 184 404 C 214 420 298 420 328 404 C 408 418 468 446 476 512 Z\" style=\"fill:var(--shirt,#5b6b8c)\"/></g><g id=\"head\"><ellipse id=\"ear-left\" cx=\"160\" cy=\"228\" rx=\"16\" ry=\"28\" style=\"fill:var(--skin,#e4b58f)\"/><ellipse id=\"ear-right\" cx=\"352\" cy=\"228\" rx=\"16\" ry=\"28\" style=\"fill:var(--skin,#e4b58f)\"/><ellipse cx=\"158\" cy=\"230\" rx=\"6\" ry=\"14\" style=\"fill:var(--skin-shade,#c9976f)\"/><ellipse cx=\"354\" cy=\"230\" rx=\"6\" ry=\"14\" style=\"fill:var(--skin-shade,#c9976f)\"/><path id=\"head-shape\" d=\"M 256 80 C 198 80 172 128 172 204 C 172 262 180 304 202 334 C 218 356 238 366 256 366 C 274 366 294 356 310 334 C 332 304 340 262 340 204 C 340 128 314 80 256 80 Z\" style=\"fill:var(--skin,#e4b58f)\"/></g><g id=\"face\"><path id=\"brow-left\" d=\"M 192 194 Q 212 184 232 192\" style=\"fill:none;stroke:var(--brow,#3a2a22);stroke-width:7;stroke-linecap:round\"/><path id=\"brow-right\" d=\"M 320 194 Q 300 184 280 192\" style=\"fill:none;stroke:var(--brow,#3a2a22);stroke-width:7;stroke-linecap:round\"/><ellipse cx=\"212\" cy=\"216\" rx=\"17\" ry=\"10\" style=\"fill:#ffffff\"/><ellipse cx=\"300\" cy=\"216\" rx=\"17\" ry=\"10\" style=\"fill:#ffffff\"/><defs><clipPath id=\"eye-clip-l\"><ellipse cx=\"212\" cy=\"216\" rx=\"17\" ry=\"10\"/></clipPath><clipPath id=\"eye-clip-r\"><ellipse cx=\"300\" cy=\"216\" rx=\"17\" ry=\"10\"/></clipPath></defs><g clip-path=\"url(#eye-clip-l)\"><g class=\"look\"><circle cx=\"212\" cy=\"216\" r=\"8.5\" style=\"fill:var(--iris,#5a3d2b)\"/><circle cx=\"212\" cy=\"216\" r=\"3.8\" style=\"fill:#1b1b1b\"/><circle cx=\"209\" cy=\"212.5\" r=\"2\" style=\"fill:#ffffff\"/></g></g><g clip-path=\"url(#eye-clip-r)\"><g class=\"look\"><circle cx=\"300\" cy=\"216\" r=\"8.5\" style=\"fill:var(--iris,#5a3d2b)\"/><circle cx=\"300\" cy=\"216\" r=\"3.8\" style=\"fill:#1b1b1b\"/><circle cx=\"297\" cy=\"212.5\" r=\"2\" style=\"fill:#ffffff\"/></g></g><path d=\"M 194 213 Q 212 202 230 213\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:3;stroke-linecap:round\"/><path d=\"M 318 213 Q 300 202 282 213\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:3;stroke-linecap:round\"/><path id=\"nose-bridge\" d=\"M 256 232 L 256 258\" style=\"fill:none;stroke:var(--skin-shade,#c9976f);stroke-width:5;stroke-linecap:round\"/><path id=\"nose-base\" d=\"M 242 262 C 248 273 264 273 270 262\" style=\"fill:none;stroke:var(--skin-line,#8a5a3e);stroke-width:4;stroke-linecap:round\"/><circle cx=\"248\" cy=\"265\" r=\"2.6\" style=\"fill:var(--skin-line,#8a5a3e)\"/><circle cx=\"264\" cy=\"265\" r=\"2.6\" style=\"fill:var(--skin-line,#8a5a3e)\"/><path id=\"mouth\" d=\"M 228 300 Q 256 322 284 300\" style=\"fill:none;stroke:var(--lip,#9a5b4a);stroke-width:6;stroke-linecap:round\"/></g>"},"anchors":{"oval":{"hw280":82,"chin":352},"round":{"hw280":85,"chin":344},"square":{"hw280":89,"chin":352},"narrow":{"hw280":77,"chin":366}},"tones":[{"name":"classic","skin":"#f7d56a","shade":"#deba5e","line":"#a88845","lip":"#aa7747"},{"name":"light","skin":"#f6d3b9","shade":"#ddb8a0","line":"#a78773","lip":"#aa766a"},{"name":"fair","skin":"#e4b58f","shade":"#ce9f7d","line":"#9d755a","lip":"#a16957"},{"name":"tan","skin":"#c4885a","shade":"#b37950","line":"#8a5b3c","lip":"#935440"},{"name":"brown","skin":"#8f5a3a","shade":"#875336","line":"#6c4029","lip":"#7b4031"},{"name":"deep","skin":"#5b3a29","shade":"#5b3827","line":"#4e2e1f","lip":"#64312a"}],"hairFront":{"01":"<g id=\"hair-front\"><path d=\"M 256 62 C 322 62 354 108 354 176 L 354 190 L 344 194 L 344 224 L 328 224 L 328 156 L 320 174 L 309 152 L 296 170 L 282 148 L 269 166 L 256 176 L 243 166 L 230 148 L 216 170 L 203 152 L 192 174 L 184 156 L 184 224 L 168 224 L 168 194 L 158 190 L 158 176 C 158 108 190 62 256 62 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 206 84 Q 196 114 202 144 L 207 143 Q 202 114 211 86 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 306 84 Q 316 114 310 144 L 305 143 Q 310 114 301 86 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 172 120 Q 168 146 174 168 L 178 167 Q 173 146 176 122 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 340 120 Q 344 146 338 168 L 334 167 Q 339 146 336 122 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 254 76 L 258 76 L 259 134 L 253 134 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","02":"<g id=\"hair-front\"><path d=\"M 166 216 L 166 196 L 156 188 C 150 150 156 120 170 96 C 188 66 220 50 256 50 C 300 50 338 70 350 108 C 358 134 358 164 356 188 L 346 196 L 346 216 L 330 216 L 330 158 C 318 144 298 134 268 134 C 236 134 208 142 186 158 L 184 216 L 166 216 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 190 90 C 230 64 290 66 330 110 L 326 114 C 290 76 234 74 196 98 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 206 112 C 240 90 288 92 322 126 L 318 130 C 286 100 242 98 210 118 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 214 56 C 204 78 200 104 204 128 L 209 127 C 206 106 209 80 219 58 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 176 140 Q 172 166 178 192 L 182 191 Q 177 166 180 142 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 336 140 Q 340 166 334 192 L 330 191 Q 335 166 332 142 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","03":"<g id=\"hair-front\"><path d=\"M 214 36 C 236 44 256 46 282 50 C 330 56 370 92 372 150 C 374 184 368 206 374 234 C 378 248 372 260 360 262 C 350 264 344 256 342 246 C 338 226 334 204 332 184 C 330 172 322 164 306 160 C 288 150 262 150 242 160 C 222 170 206 176 190 174 C 184 190 184 214 180 232 C 176 250 168 262 152 266 C 140 268 132 258 136 244 C 140 226 134 204 138 184 C 134 120 164 62 214 36 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 218 40 C 246 60 280 66 310 84 L 308 90 C 278 74 244 66 216 48 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 248 100 C 270 120 292 130 316 128 L 316 133 C 290 136 266 124 244 104 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 358 170 C 364 196 362 226 354 250 L 350 248 C 357 226 359 198 354 172 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 154 172 C 150 198 152 228 160 252 L 164 250 C 157 228 155 200 158 174 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 200 76 C 186 96 180 120 182 146 L 187 145 C 185 122 190 98 204 80 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","04":"<g id=\"hair-front\"><path d=\"M 256 62 C 322 62 360 118 346 188 L 346 214 C 346 228 330 228 330 214 L 330 150 L 256 150 L 182 150 L 182 214 C 182 228 166 228 166 214 L 166 188 C 152 118 190 62 256 62 Z\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"256\" cy=\"58\" r=\"24\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"290\" cy=\"64\" r=\"23\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"222\" cy=\"64\" r=\"23\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"320\" cy=\"80\" r=\"23\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"192\" cy=\"80\" r=\"23\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"342\" cy=\"106\" r=\"23\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"170\" cy=\"106\" r=\"23\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"354\" cy=\"138\" r=\"23\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"158\" cy=\"138\" r=\"23\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"356\" cy=\"170\" r=\"21\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"156\" cy=\"170\" r=\"21\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"350\" cy=\"206\" r=\"16\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"162\" cy=\"206\" r=\"16\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"256\" cy=\"158\" r=\"17\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"286\" cy=\"158\" r=\"17\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"226\" cy=\"158\" r=\"17\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"314\" cy=\"156\" r=\"16\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"198\" cy=\"156\" r=\"16\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 242 98 Q 256 86 270 98 Q 256 93 242 98 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 208 104 Q 222 92 236 104 Q 222 99 208 104 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 304 104 Q 290 92 276 104 Q 290 99 304 104 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 182 134 Q 196 122 210 134 Q 196 129 182 134 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 330 134 Q 316 122 302 134 Q 316 129 330 134 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 242 130 Q 256 118 270 130 Q 256 125 242 130 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","05":"<g id=\"hair-front\"><path d=\"M 256 60 C 330 56 372 96 372 150 L 372 244 C 372 266 330 266 330 244 L 330 152 L 256 152 L 182 152 L 182 244 C 182 266 140 266 140 244 L 140 150 C 140 96 182 56 256 60 Z\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"256\" cy=\"66\" r=\"40\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"306\" cy=\"70\" r=\"38\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"206\" cy=\"70\" r=\"38\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"348\" cy=\"96\" r=\"36\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"164\" cy=\"96\" r=\"36\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"368\" cy=\"140\" r=\"34\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"144\" cy=\"140\" r=\"34\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"376\" cy=\"186\" r=\"32\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"136\" cy=\"186\" r=\"32\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"372\" cy=\"232\" r=\"28\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"140\" cy=\"232\" r=\"28\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"256\" cy=\"160\" r=\"17\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"288\" cy=\"160\" r=\"17\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"224\" cy=\"160\" r=\"17\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"316\" cy=\"158\" r=\"15\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"196\" cy=\"158\" r=\"15\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 240 100 Q 256 87 272 100 Q 256 95 240 100 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 196 96 Q 212 83 228 96 Q 212 91 196 96 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 316 96 Q 300 83 284 96 Q 300 91 316 96 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 154 140 Q 170 127 186 140 Q 170 135 154 140 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 358 140 Q 342 127 326 140 Q 342 135 358 140 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 134 190 Q 150 177 166 190 Q 150 185 134 190 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 378 190 Q 362 177 346 190 Q 362 185 378 190 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 134 236 Q 150 223 166 236 Q 150 231 134 236 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 378 236 Q 362 223 346 236 Q 362 231 378 236 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 240 126 Q 256 113 272 126 Q 256 121 240 126 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","06":"<g id=\"hair-front\"><path d=\"M 256 60 C 320 60 354 106 354 190 C 354 250 352 290 350 322 C 349 336 334 338 332 330 C 330 300 330 260 328 236 L 328 180 C 300 178 276 164 256 146 C 236 164 212 178 184 180 L 184 236 C 182 260 182 300 180 330 C 178 338 163 336 162 322 C 160 290 158 250 158 190 C 158 106 192 60 256 60 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 254 64 L 258 64 L 258 140 L 254 140 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 262 70 C 296 80 326 110 338 150 L 334 152 C 322 114 294 86 262 76 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 250 70 C 216 80 186 110 174 150 L 178 152 C 190 114 218 86 250 76 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 346 200 C 346 250 344 290 342 324 L 338 324 C 340 290 342 250 342 200 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 166 200 C 166 250 168 290 170 324 L 174 324 C 172 290 170 250 170 200 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 336 196 C 336 240 336 280 337 312 L 334 312 C 333 280 333 240 333 196 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 176 196 C 176 240 176 280 175 312 L 178 312 C 179 280 179 240 179 196 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","07":"<g id=\"hair-front\"><path d=\"M 180 130 C 156 132 144 168 146 204 C 147 234 158 254 174 260 C 184 262 188 252 186 240 C 183 222 182 192 186 160 C 188 144 186 132 180 130 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 332 130 C 356 132 368 168 366 204 C 365 234 354 254 338 260 C 328 262 324 252 326 240 C 329 222 330 192 326 160 C 324 144 326 132 332 130 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 164 178 C 158 206 160 234 170 252 L 174 250 C 165 232 163 206 168 180 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 348 178 C 354 206 352 234 342 252 L 338 250 C 347 232 349 206 344 180 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 174 150 C 168 176 168 206 174 230 L 178 229 C 173 206 173 178 178 152 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 338 150 C 344 176 344 206 338 230 L 334 229 C 339 206 339 178 334 152 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>"},"hairBack":{"03":"<g id=\"hair-back\"><path d=\"M 256 60 C 316 60 364 100 368 170 C 372 214 368 262 366 298 C 365 318 358 338 344 340 C 334 341 328 330 322 322 C 302 326 282 318 256 322 C 230 318 210 326 190 322 C 184 330 178 341 168 340 C 154 338 147 318 146 298 C 144 262 140 214 144 170 C 148 100 196 60 256 60 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 352 200 C 358 236 358 272 352 312 L 348 310 C 354 272 354 236 348 202 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 160 200 C 154 236 154 272 160 312 L 164 310 C 158 272 158 236 164 202 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 336 244 C 340 274 338 304 332 326 L 328 324 C 334 302 336 274 332 246 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 176 244 C 172 274 174 304 180 326 L 184 324 C 178 302 176 274 180 246 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 318 270 C 320 292 318 308 312 322 L 309 320 C 314 306 316 292 314 272 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 194 270 C 192 292 194 308 200 322 L 203 320 C 198 306 196 292 198 272 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","06":"<g id=\"hair-back\"><path d=\"M 256 56 C 176 56 132 104 132 200 L 132 390 C 132 420 148 430 173 430 C 198 430 214 420 214 390 L 214 360 L 298 360 L 298 390 C 298 420 314 430 339 430 C 364 430 380 420 380 390 L 380 200 C 380 104 336 56 256 56 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 148 210 L 152 210 L 152 405 L 148 405 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 171 210 L 175 210 L 175 415 L 171 415 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 194 210 L 198 210 L 198 405 L 194 405 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 364 210 L 360 210 L 360 405 L 364 405 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 341 210 L 337 210 L 337 415 L 341 415 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 318 210 L 314 210 L 314 405 L 318 405 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>"},"beards":{"02":"<g id=\"beard\"><path d=\"M 164 240 C 164 256 168 266 174 270 C 174 304 188 338 214 356 C 232 368 246 372 256 372 C 266 372 280 368 298 356 C 324 338 338 304 338 270 C 344 266 348 256 348 240 C 332 246 306 262 290 284 C 292 296 292 306 284 316 C 272 320 264 321 256 321 C 248 321 240 320 228 316 C 220 306 220 296 222 284 C 206 262 180 246 164 240 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 186 266 C 190 300 204 332 228 350 L 230 346 C 208 328 194 298 190 266 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 326 266 C 322 300 308 332 284 350 L 282 346 C 304 328 318 298 322 266 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 204 292 C 208 312 218 330 236 344 L 238 340 C 222 326 212 310 208 292 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 308 292 C 304 312 294 330 276 344 L 274 340 C 290 326 300 310 304 292 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 254 330 L 258 330 L 258 366 L 254 366 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 236 332 C 240 346 246 358 252 366 L 254 364 C 248 356 243 346 240 332 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 276 332 C 272 346 266 358 260 366 L 258 364 C 264 356 269 346 272 332 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","03":"<g id=\"beard\"><path d=\"M 256 394 C 288 394 320 382 338 358 C 350 340 356 318 356 296 C 356 280 358 262 354 246 C 353 242 352 240 350 236 C 334 242 308 262 290 284 C 292 296 292 306 284 316 C 272 320 264 321 256 321 C 248 321 240 320 228 316 C 220 306 220 296 222 284 C 204 262 178 242 162 236 C 160 240 159 242 158 246 C 154 262 156 280 156 296 C 156 318 162 340 174 358 C 192 382 224 394 256 394 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 172 262 C 176 304 196 344 232 372 L 235 368 C 202 340 182 304 176 264 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 340 262 C 336 304 316 344 280 372 L 277 368 C 310 340 330 304 336 264 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 190 284 C 196 320 214 350 244 380 L 247 377 C 220 348 200 318 194 286 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 322 284 C 316 320 298 350 268 380 L 265 377 C 292 348 312 318 318 286 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 160 280 C 162 312 176 344 200 366 L 203 363 C 182 342 167 312 164 282 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 352 280 C 350 312 336 344 312 366 L 309 363 C 330 342 345 312 348 282 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 236 340 C 240 358 246 372 254 386 L 256 384 C 250 370 244 356 240 340 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 276 340 C 272 358 266 372 258 386 L 256 384 C 262 370 268 356 272 340 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 254 340 L 258 340 L 258 388 L 254 388 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","05":"<g id=\"beard\"><path d=\"M 256 380 C 296 380 334 358 346 328 C 354 308 356 286 356 262 C 356 252 354 244 350 236 C 334 242 308 262 290 284 C 292 296 292 306 284 316 C 272 320 264 321 256 321 C 248 321 240 320 228 316 C 220 306 220 296 222 284 C 204 262 178 242 162 236 C 158 244 156 252 156 262 C 156 286 158 308 166 328 C 178 358 216 380 256 380 Z\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"352\" cy=\"252\" r=\"14\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"160\" cy=\"252\" r=\"14\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"354\" cy=\"282\" r=\"16\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"158\" cy=\"282\" r=\"16\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"350\" cy=\"312\" r=\"18\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"162\" cy=\"312\" r=\"18\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"338\" cy=\"342\" r=\"20\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"174\" cy=\"342\" r=\"20\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"318\" cy=\"364\" r=\"22\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"194\" cy=\"364\" r=\"22\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"288\" cy=\"376\" r=\"20\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"224\" cy=\"376\" r=\"20\" style=\"fill:var(--hair,#4a3222)\"/><circle cx=\"256\" cy=\"382\" r=\"18\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 186 268 C 190 302 204 334 228 352 L 230 348 C 208 330 194 300 190 268 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 326 268 C 322 302 308 334 284 352 L 282 348 C 304 330 318 300 322 268 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 204 296 C 208 316 218 334 236 348 L 238 344 C 222 330 212 314 208 296 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 308 296 C 304 316 294 334 276 348 L 274 344 C 290 330 300 314 304 296 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 166 290 C 168 316 176 338 192 356 L 195 353 C 180 336 172 314 169 292 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 346 290 C 344 316 336 338 320 356 L 317 353 C 332 336 340 314 343 292 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 238 340 C 242 356 248 368 254 378 L 256 376 C 250 366 245 354 242 340 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 274 340 C 270 356 264 368 258 378 L 256 376 C 262 366 267 354 270 340 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 254 334 L 258 334 L 258 376 L 254 376 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>"},"staches":{"01":"<g id=\"mustache\"><path d=\"M 256 276 C 242 276 226 280 215 292 C 213 295 216 298 221 297 C 234 295 247 290 256 285 C 265 290 278 295 291 297 C 296 298 299 295 297 292 C 286 280 270 276 256 276 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 224 292 C 236 289 246 285 256 281 C 266 285 276 289 288 292 C 276 293 266 290 256 285 C 246 290 236 293 224 292 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>","02":"<g id=\"mustache\"><path d=\"M 256 275 C 278 273 302 279 299 292 C 298 298 289 300 282 297 C 273 293 264 292 256 292 C 248 292 239 293 230 297 C 223 300 214 298 213 292 C 210 279 234 273 256 275 Z\" style=\"fill:var(--hair,#4a3222)\"/><path d=\"M 262 280 C 276 280 288 284 294 292 L 291 293 C 285 286 274 283 262 283 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 250 280 C 236 280 224 284 218 292 L 221 293 C 227 286 238 283 250 283 Z\" style=\"fill:var(--hair-shade,#33211a)\"/><path d=\"M 255 279 L 257 279 L 257 291 L 255 291 Z\" style=\"fill:var(--hair-shade,#33211a)\"/></g>"}};
+
+/* ---------- constants ---------- */
+var STORE_KEY = "avatarMaker.avatar";
+var HEADS = ["oval", "round", "square", "narrow"];
+var HAIR_COLORS = {
+  black:     {hair: "#1f1a1a", shade: "#0e0b0b"},
+  darkbrown: {hair: "#32221a", shade: "#1f140f"},
+  brown:     {hair: "#4a3222", shade: "#33211a"},
+  red:       {hair: "#b5451f", shade: "#8a3115"},
+  blond:     {hair: "#e0b84f", shade: "#b98f2e"},
+  white:     {hair: "#e6e6e6", shade: "#b9b9b9"}
+};
+var HAIR_COLOR_KEYS = Object.keys(HAIR_COLORS);
+var HAIR_NAMES = {"01": "Crop", "02": "Swept", "03": "Messy", "04": "Tight curls", "05": "Big curls", "06": "Long", "07": "Old man"};
+var BEARD_NAMES = {"02": "Full", "03": "Bushy", "05": "Curly"};
+var STACHE_NAMES = {"01": "Classic", "02": "Thick"};
+var SHIRT = "#5b6b8c";
+var IRIS = "#5a3d2b";
+var HAIR_ORDER = [null, "01", "02", "03", "04", "05", "06", "07"];
+var BEARD_ORDER = [null, "02", "03", "05"];
+var STACHE_ORDER = [null, "01", "02"];
+var B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+var CODE_VERSION = "A";
+var DEFAULT = {v: 1, head: "oval", skin: 2, hair: "02", hairColor: "brown", beard: null, mustache: null};
+
+/* ---------- state + validation (same idea as DiceVerse cleanAvatar) ---------- */
+function pick(val, allowed, fallback) { return allowed.indexOf(val) >= 0 ? val : fallback; }
+function cleanAvatar(a) {
+  a = (a && typeof a === "object") ? a : {};
+  var skin = parseInt(a.skin, 10);
+  var hairKeys = Object.keys(DATA.hairFront), beardKeys = Object.keys(DATA.beards), stKeys = Object.keys(DATA.staches);
+  return {
+    v: 1,
+    head: pick(a.head, HEADS, DEFAULT.head),
+    skin: (skin >= 0 && skin < DATA.tones.length) ? skin : DEFAULT.skin,
+    hair: a.hair == null ? null : pick(String(a.hair), hairKeys, DEFAULT.hair),
+    hairColor: pick(a.hairColor, HAIR_COLOR_KEYS, DEFAULT.hairColor),
+    beard: a.beard == null ? null : pick(String(a.beard), beardKeys, null),
+    mustache: a.mustache == null ? null : pick(String(a.mustache), stKeys, null)
+  };
+}
+function load() {
+  try { var raw = localStorage.getItem(STORE_KEY); if (raw) return cleanAvatar(JSON.parse(raw)); } catch (e) {}
+  return cleanAvatar(DEFAULT);
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+var state = load();
+
+/* ---------- avatar code: one version letter + 3 base-62 characters ---------- */
+function encodeAvatar(a) {
+  var n = HEADS.indexOf(a.head);
+  n = n * DATA.tones.length + a.skin;
+  n = n * HAIR_ORDER.length + HAIR_ORDER.indexOf(a.hair);
+  n = n * HAIR_COLOR_KEYS.length + HAIR_COLOR_KEYS.indexOf(a.hairColor);
+  n = n * BEARD_ORDER.length + BEARD_ORDER.indexOf(a.beard);
+  n = n * STACHE_ORDER.length + STACHE_ORDER.indexOf(a.mustache);
+  var c = "";
+  for (var i = 0; i < 3; i++) { c = B62.charAt(n % 62) + c; n = Math.floor(n / 62); }
+  return CODE_VERSION + c;
+}
+function decodeAvatar(code) {
+  code = String(code || "").trim();
+  if (code.length !== 4 || code.charAt(0) !== CODE_VERSION) return null;
+  var n = 0;
+  for (var i = 1; i < 4; i++) { var d = B62.indexOf(code.charAt(i)); if (d < 0) return null; n = n * 62 + d; }
+  var total = HEADS.length * DATA.tones.length * HAIR_ORDER.length * HAIR_COLOR_KEYS.length * BEARD_ORDER.length * STACHE_ORDER.length;
+  if (n >= total) return null;
+  var m = n % STACHE_ORDER.length; n = Math.floor(n / STACHE_ORDER.length);
+  var b = n % BEARD_ORDER.length; n = Math.floor(n / BEARD_ORDER.length);
+  var hc = n % HAIR_COLOR_KEYS.length; n = Math.floor(n / HAIR_COLOR_KEYS.length);
+  var h = n % HAIR_ORDER.length; n = Math.floor(n / HAIR_ORDER.length);
+  var sk = n % DATA.tones.length; n = Math.floor(n / DATA.tones.length);
+  return cleanAvatar({head: HEADS[n], skin: sk, hair: HAIR_ORDER[h], hairColor: HAIR_COLOR_KEYS[hc], beard: BEARD_ORDER[b], mustache: STACHE_ORDER[m]});
+}
+
+/* ---------- rendering ---------- */
+function colorVars(a) {
+  var t = DATA.tones[a.skin], h = HAIR_COLORS[a.hairColor];
+  return {
+    "--skin": t.skin, "--skin-shade": t.shade, "--skin-line": t.line, "--lip": t.lip,
+    "--iris": IRIS, "--brow": h.shade, "--shirt": SHIRT,
+    "--hair": h.hair, "--hair-shade": h.shade
+  };
+}
+function styleStr(vars) { return Object.keys(vars).map(function (k) { return k + ":" + vars[k]; }).join(";"); }
+
+var LIDS = '<g class="lid"><ellipse cx="212" cy="216" rx="18.5" ry="10.5" style="fill:var(--skin)"/><path d="M 196 222 Q 212 229 228 222" style="fill:none;stroke:var(--skin-line);stroke-width:3;stroke-linecap:round"/></g>' +
+           '<g class="lid"><ellipse cx="300" cy="216" rx="18.5" ry="10.5" style="fill:var(--skin)"/><path d="M 284 222 Q 300 229 316 222" style="fill:none;stroke:var(--skin-line);stroke-width:3;stroke-linecap:round"/></g>';
+function beardGroup(a) {
+  if (!a.beard) return "";
+  var an = DATA.anchors[a.head];
+  var sx = (an.hw280 / 82).toFixed(4), sy = ((an.chin - 270) / 82).toFixed(4);
+  return '<g transform="translate(256 270) scale(' + sx + " " + sy + ') translate(-256 -270)">' + DATA.beards[a.beard] + "</g>";
+}
+function avatarSVG(a, withVars, vb, anim) {
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (vb || "0 0 512 512") + '"' + (withVars ? ' style="' + styleStr(colorVars(a)) + '"' : "") + ">";
+  if (a.hair && DATA.hairBack[a.hair]) s += DATA.hairBack[a.hair];
+  s += DATA.heads[a.head];
+  if (anim) s += LIDS;
+  s += beardGroup(a);
+  if (a.mustache) s += DATA.staches[a.mustache];
+  if (a.hair) s += DATA.hairFront[a.hair];
+  return s + "</svg>";
+}
+/* small wrapper div carries the variables so several avatars never clash */
+function avatarHTML(a, vb, anim) { return '<div style="width:100%;height:100%;' + styleStr(colorVars(a)) + '">' + avatarSVG(a, false, vb, anim) + "</div>"; }
+
+var elPreview = document.getElementById("preview");
+function renderPreview() { elPreview.innerHTML = avatarHTML(state, null, true); }
+
+/* ---------- pickers ---------- */
+var CATS = [
+  {id: "head", label: "Head"},
+  {id: "skin", label: "Skin"},
+  {id: "hair", label: "Hair"},
+  {id: "hairColor", label: "Hair color"},
+  {id: "beard", label: "Beard"},
+  {id: "mustache", label: "Mustache"}
+];
+var curCat = "hair";
+var elTabs = document.getElementById("tabs"), elStrip = document.getElementById("strip");
+
+function withChange(key, val) { var a = JSON.parse(JSON.stringify(state)); a[key] = val; return a; }
+function thumbHTML(a) { return avatarHTML(a, "66 36 380 380"); }
+
+function optionsFor(cat) {
+  var o = [], k;
+  if (cat === "head") HEADS.forEach(function (h) { o.push({val: h, html: thumbHTML(withChange("head", h))}); });
+  else if (cat === "skin") DATA.tones.forEach(function (t, i) { o.push({val: i, html: '<div class="dot" style="background:' + t.skin + '"></div>'}); });
+  else if (cat === "hairColor") HAIR_COLOR_KEYS.forEach(function (c) { o.push({val: c, html: '<div class="dot" style="background:' + HAIR_COLORS[c].hair + '"></div>'}); });
+  else if (cat === "hair") {
+    o.push({val: null, html: "Bald"});
+    Object.keys(DATA.hairFront).forEach(function (h) { o.push({val: h, html: thumbHTML(withChange("hair", h))}); });
+  } else if (cat === "beard") {
+    o.push({val: null, html: "None"});
+    Object.keys(DATA.beards).forEach(function (b) { o.push({val: b, html: thumbHTML(withChange("beard", b))}); });
+  } else if (cat === "mustache") {
+    o.push({val: null, html: "None"});
+    Object.keys(DATA.staches).forEach(function (m) { o.push({val: m, html: thumbHTML(withChange("mustache", m))}); });
+  }
+  return o;
+}
+var locks = {};
+var LOCK_OPEN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1"/></svg>';
+var LOCK_SHUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+function renderTabs() {
+  elTabs.innerHTML = "";
+  CATS.forEach(function (c) {
+    var b = document.createElement("button");
+    b.className = "tab" + (c.id === curCat ? " on" : "");
+    b.appendChild(document.createTextNode(c.label));
+    var lk = document.createElement("span");
+    lk.className = "lock" + (locks[c.id] ? " on" : "");
+    lk.innerHTML = locks[c.id] ? LOCK_SHUT : LOCK_OPEN;
+    lk.setAttribute("role", "button");
+    lk.setAttribute("aria-label", (locks[c.id] ? "Unlock " : "Lock ") + c.label + " for Randomize");
+    lk.onclick = function (e) { e.stopPropagation(); locks[c.id] = !locks[c.id]; renderTabs(); };
+    b.appendChild(lk);
+    b.onclick = function () { curCat = c.id; renderTabs(); renderStrip(); };
+    elTabs.appendChild(b);
+  });
+}
+function renderStrip() {
+  elStrip.innerHTML = "";
+  optionsFor(curCat).forEach(function (op) {
+    var b = document.createElement("button");
+    b.className = "opt" + (state[curCat] === op.val ? " on" : "");
+    b.innerHTML = op.html;
+    b.setAttribute("aria-label", curCat + " " + (op.val === null ? "none" : op.val));
+    b.onclick = function () { state[curCat] = op.val; state = cleanAvatar(state); save(); renderPreview(); renderStrip(); };
+    elStrip.appendChild(b);
+  });
+}
+
+/* ---------- randomize (respects locks, avoids hair that vanishes into the skin) ---------- */
+function rnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function lum(hex) {
+  var c = [1, 3, 5].map(function (i) { var v = parseInt(hex.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+var MIN_CONTRAST = 1.55;
+function randomize() {
+  var hairKeys = Object.keys(DATA.hairFront), beardKeys = Object.keys(DATA.beards), stKeys = Object.keys(DATA.staches);
+  var next = state;
+  for (var i = 0; i < 30; i++) {
+    next = cleanAvatar({
+      head: locks.head ? state.head : rnd(HEADS),
+      skin: locks.skin ? state.skin : Math.floor(Math.random() * DATA.tones.length),
+      hair: locks.hair ? state.hair : (Math.random() < 0.12 ? null : rnd(hairKeys)),
+      hairColor: locks.hairColor ? state.hairColor : rnd(HAIR_COLOR_KEYS),
+      beard: locks.beard ? state.beard : (Math.random() < 0.4 ? rnd(beardKeys) : null),
+      mustache: locks.mustache ? state.mustache : (Math.random() < 0.25 ? rnd(stKeys) : null)
+    });
+    var hairShows = next.hair || next.beard || next.mustache;
+    if (!hairShows || contrast(DATA.tones[next.skin].skin, HAIR_COLORS[next.hairColor].hair) >= MIN_CONTRAST) break;
+  }
+  state = next;
+  save(); renderPreview(); renderStrip();
+}
+
+/* ---------- idle blinking + eye movement (preview only; each avatar starts at a random time) ---------- */
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rr(a, b) { return a + Math.random() * (b - a); }
+function blinkOnce(done) {
+  var lids = elPreview.querySelectorAll(".lid");
+  for (var i = 0; i < lids.length; i++) lids[i].classList.add("shut");
+  setTimeout(function () {
+    for (var j = 0; j < lids.length; j++) lids[j].classList.remove("shut");
+    if (done) setTimeout(done, 110);
+  }, 90);
+}
+function blinkLoop() {
+  setTimeout(function () {
+    if (!document.hidden) {
+      if (Math.random() < 0.15) blinkOnce(function () { blinkOnce(); }); else blinkOnce();
+    }
+    blinkLoop();
+  }, rr(2000, 6000));
+}
+function setLook(dx, dy) {
+  var looks = elPreview.querySelectorAll(".look");
+  for (var i = 0; i < looks.length; i++) looks[i].style.transform = "translate(" + dx + "px," + dy + "px)";
+}
+function lookLoop() {
+  setTimeout(function () {
+    if (!document.hidden) {
+      var dir = Math.random() < 0.5 ? -1 : 1;
+      setLook((dir * rr(3.5, 6)).toFixed(1), (Math.random() < 0.25 ? rr(-1.5, 1.5) : 0).toFixed(1));
+      setTimeout(function () { setLook(0, 0); }, rr(600, 1500));
+    }
+    lookLoop();
+  }, rr(3000, 8000));
+}
+if (!reduceMotion) {
+  setTimeout(blinkLoop, rr(500, 3000));
+  setTimeout(lookLoop, rr(1000, 4000));
+}
+
+/* ---------- code panel ---------- */
+var elBox = document.getElementById("codeBox"), elOut = document.getElementById("codeOut"), elIn = document.getElementById("codeIn"), elMsg = document.getElementById("codeMsg");
+function openCode() { elOut.value = encodeAvatar(state); elIn.value = ""; elMsg.textContent = ""; elBox.classList.add("show"); }
+document.getElementById("code").onclick = openCode;
+document.getElementById("codeClose").onclick = function () { elBox.classList.remove("show"); };
+document.getElementById("codeCopy").onclick = function () {
+  elOut.select();
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(elOut.value); else document.execCommand("copy"); elMsg.textContent = "Copied."; } catch (e) { elMsg.textContent = "Select the code and copy it."; }
+};
+document.getElementById("codeLoad").onclick = function () {
+  var a = decodeAvatar(elIn.value);
+  if (!a) { elMsg.textContent = "That code isn't valid."; return; }
+  state = a; save(); renderPreview(); renderStrip();
+  elBox.classList.remove("show");
+};
+
+/* ---------- PNG export ---------- */
+/* CSS variables do not resolve once the SVG is drawn from an <img>, so bake the colors in first. */
+function exportPNG() {
+  var vars = colorVars(state);
+  var svg = avatarSVG(state, false).replace(/var\((--[a-z-]+)\s*,\s*[^)]*\)/g, function (m, name) { return vars[name] || m; });
+  var size = 1024;
+  var img = new Image();
+  img.onload = function () {
+    var c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    c.getContext("2d").drawImage(img, 0, 0, size, size);
+    c.toBlob(function (blob) {
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "avatar.png";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    }, "image/png");
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+/* ---------- boot ---------- */
+document.getElementById("rand").onclick = randomize;
+document.getElementById("export").onclick = exportPNG;
+renderPreview(); renderTabs(); renderStrip();
+</script>
+</body>
+</html>
