@@ -39,6 +39,8 @@ _Empty — nothing here yet._
 
 #16. Revenue: free app; ads or asset packs, undecided.
 
+#17. Merge with the full-body builder: one app, two modes (head and shoulders, or full body with skeleton animation). Head is a shared part plugged onto the skeleton; export settings so other apps take only what they need. Get the body builder (built file + source) first to check canvas, style and skeleton fit; hold clothes (#4) until body proportions are known.
+
 ## Build Log
 
 1. Imported Avatar Maker source and app.
