@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds one self-contained avatar-maker.html from out/ and assets/.
+"""Builds one self-contained index.html from out/ and assets/.
 Run: python3 -I tools/make_app.py [out_html]
 """
 import json, os, re, sys
@@ -7,7 +7,7 @@ import json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'out')
 ASSETS = os.path.join(ROOT, 'assets')
-dest = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'avatar-maker.html')
+dest = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'index.html')
 
 
 def inner(path):

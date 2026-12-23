@@ -46,3 +46,7 @@ _Empty — nothing here yet._
 1. Imported Avatar Maker source and app.
    Files: `avatar-maker.html`, `assets/`, `tools/`, handoff, spec, prompts.
    Worked? Yes, 0 JS errors.
+
+2. Renamed app to `index.html`.
+   Files: `index.html`, `tools/make_app.py` (default output).
+   Worked? Yes, 0 JS errors.
